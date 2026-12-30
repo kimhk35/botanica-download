@@ -9,10 +9,10 @@ permissions:
 concurrency:
   group: botanica-desktop-release
   # Supersede only the earlier run for the same release while switching runner images.
-  cancel-in-progress: ${{ github.event.before == 'fe52f35667ea37aa15e26e102f00428db683c1da' }}
+  cancel-in-progress: ${{ github.event.before == 'bcdc8cf001d21d354fe27fe723215896f3251815' }}
 jobs:
   prepare:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     outputs:
       version: ${{ steps.version.outputs.version }}
       site: ${{ steps.version.outputs.site }}
@@ -49,13 +49,29 @@ jobs:
           name: payload
           path: payload.tgz
           retention-days: 1
+      - name: Package the universal Mac app on the preparation runner
+        shell: bash
+        run: |
+          cd game
+          npm ci
+          npm run dist -- --publish never
+          cd ..
+          node build.mjs manifest
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          path: |
+            game/release/*.exe
+            game/release/*.dmg
+            game/release/latest.yml
+            game/release/*.json
+          if-no-files-found: error
+          retention-days: 3
   installer:
     needs: prepare
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,3 +126,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
+

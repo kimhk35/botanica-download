@@ -1,5 +1,6 @@
 {
   "version": "2.14.0",
   "site": "0e654e8887f405c47a75c9cdaaae05a8adb0c138",
-  "changes": "Illustrated game rooms with a new glasshouse, seven butterfly trails, a daily specimen book and a stained glass workshop"
+  "changes": "Illustrated game rooms with a new glasshouse, seven butterfly trails, a daily specimen book and a stained glass workshop",
+  "build": "universal-mac-on-prepare"
 }
