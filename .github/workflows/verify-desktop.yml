@@ -87,6 +87,37 @@ jobs:
           $expected = (Get-Content release.json | ConvertFrom-Json).version
           if ($found -ne $expected -and $found -ne "$expected.0") { throw "Installed $found but expected $expected" }
           Write-Output "Verified installed game version $found"
+      - name: Verify the embedded game and its offline stylesheets
+        if: matrix.edition != 'Windows-Portable.exe'
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import path from 'node:path';
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const file = process.platform==='win32'
+            ? path.join(process.env.RUNNER_TEMP,'test-botanica','resources','app.asar')
+            : 'BOTANICA.app/Contents/Resources/app.asar';
+          const expected=JSON.parse(fs.readFileSync('release.json','utf8')).version;
+          const data=fs.readFileSync(file);
+          // Read Electron's packed file index without installing additional tools.
+          const files=JSON.parse(data.toString('utf8',16,16+data.readUInt32LE(12))).files;
+          const base=8+data.readUInt32LE(4);
+          function gameFile(relative){
+            const entry=relative.split('/').reduce((dir,name)=>dir.files[name],files.web);
+            assert(entry?.size && !entry.unpacked,relative);
+            const at=base+Number(entry.offset);
+            assert(Number.isSafeInteger(at) && at+entry.size<=data.length);
+            return data.toString('utf8',at,at+entry.size);
+          }
+          assert.equal(JSON.parse(gameFile('version.json')).version,expected);
+          const html=gameFile('index.html');
+          assert(html.includes('BOTANICA '+expected));
+          const css=[...html.matchAll(/href="\.\/(canopy\/[\w.-]+\.css)(?:\?[^"]*)?"/g)];
+          assert(css.length);
+          for(const [,name] of css)assert(gameFile(name).length>0);
+          console.log('Verified bundled BOTANICA',expected,'and',css.length,'stylesheets');
+          JS
       - name: Check startup from the offline game
         shell: bash
         env:
