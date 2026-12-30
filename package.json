@@ -1,0 +1,9 @@
+{
+  "name": "botanica-release",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@electron/asar": "3.4.1",
+    "esbuild": "0.25.12"
+  }
+}

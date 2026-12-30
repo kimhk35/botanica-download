@@ -1,0 +1,91 @@
+{
+  "name": "botanica",
+  "version": "2.13.0",
+  "description": "BOTANICA | 나의 작은 식물 왕국",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "main": "electron/main.cjs",
+  "author": "McKay",
+  "homepage": "https://botanica.mathmckay.kr",
+  "build": {
+    "appId": "kr.mathmckay.botanica",
+    "productName": "BOTANICA",
+    "copyright": "© McKay",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "build/icon.png",
+      "web/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "BOTANICA",
+      "artifactName": "BOTANICA-Windows-Setup.${ext}",
+      "installerLanguages": [
+        "ko_KR"
+      ],
+      "language": "1042"
+    },
+    "portable": {
+      "artifactName": "BOTANICA-Windows-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.games",
+      "artifactName": "BOTANICA-Mac.${ext}",
+      "identity": null
+    },
+    "dmg": {
+      "title": "BOTANICA ${version}"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/kimhk35/botanica-download/releases/latest/download"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}
