@@ -32,7 +32,7 @@ jobs:
         run: |
           version="v$(node -p "require('./release.json').version")"
           gh release download "$version" --pattern "$FILE"
-          gh api "/repos/$GITHUB_REPOSITORY/releases/tags/$version" > published.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$version" > published.json
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           import {createHash} from 'node:crypto';
