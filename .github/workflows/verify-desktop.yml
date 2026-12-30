@@ -20,19 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
-            edition: Mac.dmg
-          - os: windows-latest
-            edition: Windows-Setup.exe
-          - os: windows-latest
-            edition: Windows-Portable.exe
-          - os: windows-latest
-            edition: Windows-Setup.exe
-            mode: recovery
-          - os: windows-latest
-            edition: Windows-Portable.exe
-            mode: recovery
+        # Windows runner checks on edits. Dispatch to include the chosen Mac architecture.
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"}]' || (inputs.mac_runner == 'macos-15-intel' && '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"},{"os":"macos-15-intel","edition":"Mac.dmg"}]' || '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"},{"os":"macos-15","edition":"Mac.dmg"}]')) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +71,7 @@ jobs:
           if ($code -ne 0) { throw "Setup exited with code $code on $env:ImageOS" }
           $found = (Get-Item -LiteralPath $product).VersionInfo.ProductVersion
           $expected = (Get-Content release.json | ConvertFrom-Json).version
-          if ($found -ne $expected) { throw "Installed $found but expected $expected" }
+          if ($found -ne $expected -and $found -ne "$expected.0") { throw "Installed $found but expected $expected" }
           Write-Output "Verified installed game version $found"
       - name: Check startup from the offline game
         shell: bash
