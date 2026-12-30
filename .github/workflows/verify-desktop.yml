@@ -79,7 +79,7 @@ jobs:
              path.resolve(windows?'BOTANICA-Windows-Portable.exe':'BOTANICA.app/Contents/MacOS/BOTANICA');
           const root=windows?process.env.APPDATA:path.join(os.homedir(),'Library','Application Support');
           const logs=['BOTANICA','botanica'].map(name=>path.join(root,name,'start.log'));
-          const app=spawn(exe,['--no-update','--host-resolver-rules=MAP botanica.mathmckay.kr ~NOTFOUND'],{stdio:'ignore'});
+          const app=spawn(exe,['--host-resolver-rules=MAP botanica.mathmckay.kr ~NOTFOUND'],{stdio:'ignore'});
           let ok=false;
           try {
             for(let i=0;i<90;i++){
@@ -87,6 +87,7 @@ jobs:
               const f=logs.find(p=>fs.existsSync(p));
               if(!f)continue;
               const log=fs.readFileSync(f,'utf8');
+              if(log.includes('꺼짐 0')&&!log.includes('게임 열림 file:'))break;
               if(log.includes('게임 열림 file:')){
                 await delay(2000);
                 if(!fs.readFileSync(f,'utf8').includes('게임 화면 멈춤'))ok=true;
@@ -94,7 +95,7 @@ jobs:
               }
             }
             if(!ok){
-              for(const f of logs)if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').slice(-600));
+              for(const f of new Set(logs))if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').slice(-600));
               throw new Error('Offline main window did not finish loading');
             }
             console.log('Offline game opened successfully for',process.env.EDITION);
