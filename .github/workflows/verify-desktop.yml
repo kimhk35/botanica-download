@@ -1,0 +1,102 @@
+name: Check released desktop apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-desktop.yml]
+permissions:
+  contents: read
+jobs:
+  launch:
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            edition: Mac.dmg
+          - os: windows-latest
+            edition: Windows-Setup.exe
+          - os: windows-latest
+            edition: Windows-Portable.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and check the published installer
+        shell: bash
+        run: |
+          version="v$(node -p "require('./release.json').version")"
+          gh release download "$version" --pattern "$FILE"
+          gh api "/repos/$GITHUB_REPOSITORY/releases/tags/$version" > published.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const f=process.env.FILE;
+          const a=JSON.parse(fs.readFileSync('published.json')).assets.find(x=>x.name===f);
+          assert(a && a.size===fs.statSync(f).size);
+          assert.equal('sha256:'+createHash('sha256').update(fs.readFileSync(f)).digest('hex'),a.digest);
+          console.log(f,a.size,'verified');
+          JS
+        env:
+          FILE: BOTANICA-${{ matrix.edition }}
+          GH_TOKEN: ${{ github.token }}
+      - name: Open the Mac disk image and copy the app
+        if: runner.os == 'macOS'
+        run: |
+          mkdir volume
+          hdiutil attach BOTANICA-Mac.dmg -nobrowse -readonly -mountpoint "$PWD/volume"
+          ditto volume/BOTANICA.app BOTANICA.app
+          hdiutil detach "$PWD/volume"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" BOTANICA.app/Contents/Info.plist
+          lipo -archs BOTANICA.app/Contents/MacOS/BOTANICA
+      - name: Install Windows setup in the temporary runner
+        if: matrix.edition == 'Windows-Setup.exe'
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'test-botanica'
+          $installer = Start-Process -FilePath .\BOTANICA-Windows-Setup.exe -ArgumentList "/S /D=$destination" -PassThru
+          if (!$installer.WaitForExit(100000) -or $installer.ExitCode -ne 0) { throw "Setup failed" }
+          (Get-Item "$destination\BOTANICA.exe").VersionInfo.ProductVersion
+      - name: Check startup from the offline game
+        shell: bash
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          node --input-type=module <<'JS'
+          import path from 'node:path';
+          import os from 'node:os';
+          import fs from 'node:fs';
+          import {spawn} from 'node:child_process';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const windows=process.platform==='win32';
+          const exe=process.env.EDITION==='Windows-Setup.exe'?path.join(process.env.RUNNER_TEMP,'test-botanica','BOTANICA.exe'):
+             path.resolve(windows?'BOTANICA-Windows-Portable.exe':'BOTANICA.app/Contents/MacOS/BOTANICA');
+          const root=windows?process.env.APPDATA:path.join(os.homedir(),'Library','Application Support');
+          const logs=['BOTANICA','botanica'].map(name=>path.join(root,name,'start.log'));
+          const app=spawn(exe,['--no-update','--host-resolver-rules=MAP botanica.mathmckay.kr ~NOTFOUND'],{stdio:'ignore'});
+          let ok=false;
+          try {
+            for(let i=0;i<90;i++){
+              await delay(1000);
+              const f=logs.find(p=>fs.existsSync(p));
+              if(!f)continue;
+              const log=fs.readFileSync(f,'utf8');
+              if(log.includes('게임 열림 file:')){
+                await delay(2000);
+                if(!fs.readFileSync(f,'utf8').includes('게임 화면 멈춤'))ok=true;
+                break;
+              }
+            }
+            if(!ok){
+              for(const f of logs)if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').slice(-600));
+              throw new Error('Offline main window did not finish loading');
+            }
+            console.log('Offline game opened successfully for',process.env.EDITION);
+          } finally { if(app.exitCode===null)app.kill(); }
+          JS
