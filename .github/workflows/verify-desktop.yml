@@ -13,12 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             edition: Mac.dmg
           - os: windows-latest
             edition: Windows-Setup.exe
           - os: windows-latest
             edition: Windows-Portable.exe
+          - os: windows-latest
+            edition: Windows-Setup.exe
+            mode: recovery
+          - os: windows-latest
+            edition: Windows-Portable.exe
+            mode: recovery
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +73,7 @@ jobs:
         shell: bash
         env:
           EDITION: ${{ matrix.edition }}
+          MODE: ${{ matrix.mode }}
         run: |
           node --input-type=module <<'JS'
           import path from 'node:path';
@@ -79,7 +86,7 @@ jobs:
              path.resolve(windows?'BOTANICA-Windows-Portable.exe':'BOTANICA.app/Contents/MacOS/BOTANICA');
           const root=windows?process.env.APPDATA:path.join(os.homedir(),'Library','Application Support');
           const logs=['BOTANICA','botanica'].map(name=>path.join(root,name,'start.log'));
-          const app=spawn(exe,['--host-resolver-rules=MAP botanica.mathmckay.kr ~NOTFOUND'],{stdio:'ignore'});
+          const app=spawn(exe,[...(process.env.MODE==="recovery"?["--no-update"]:[]),'--host-resolver-rules=MAP botanica.mathmckay.kr ~NOTFOUND'],{stdio:'ignore'});
           let ok=false;
           try {
             for(let i=0;i<90;i++){
@@ -98,6 +105,6 @@ jobs:
               for(const f of new Set(logs))if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').slice(-600));
               throw new Error('Offline main window did not finish loading');
             }
-            console.log('Offline game opened successfully for',process.env.EDITION);
+            console.log('Offline game opened successfully for',process.env.EDITION,process.env.MODE||'normal');
           } finally { if(app.exitCode===null)app.kill(); }
           JS
