@@ -1,0 +1,111 @@
+name: Build and publish BOTANICA desktop editions
+on:
+  push:
+    branches: [main]
+    paths: [release.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: botanica-desktop-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: macos-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      site: ${{ steps.version.outputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        run: node build.mjs version >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: kimhk35/botanica-site
+          ref: ${{ steps.version.outputs.site }}
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare game from pinned web release and existing public desktop shell
+        run: |
+          gh release download v2.11.0 --pattern BOTANICA-Mac.dmg
+          echo "2993fbff27646c4fc7338d6027b31fc553ede1ad2667e7da4af5017bd0125e0d  BOTANICA-Mac.dmg" | shasum -a 256 -c -
+          mkdir volume
+          hdiutil attach BOTANICA-Mac.dmg -nobrowse -readonly -mountpoint "$PWD/volume"
+          cp volume/BOTANICA.app/Contents/Resources/app.asar prior.asar
+          hdiutil detach "$PWD/volume"
+          npm ci
+          node build.mjs prepare
+          tar czf payload.tgz game
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: payload
+          path: payload.tgz
+          retention-days: 1
+  installer:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: payload
+      - shell: bash
+        run: |
+          tar xzf payload.tgz
+          cd game
+          npm ci
+          npm run dist -- --publish never
+          cd ..
+          node build.mjs manifest
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          path: |
+            game/release/*.exe
+            game/release/*.dmg
+            game/release/latest.yml
+            game/release/*.json
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: [prepare, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: files
+      - name: Verify installers and update feeds before publishing
+        run: |
+          gh release download v2.11.0 --pattern BOTANICA-Android.apk --dir files
+          echo "f96876c477feba97c62bc3ade4143ab3bc6c597195ad6cfdbce240faf2ea9d43  files/BOTANICA-Android.apk" | sha256sum -c -
+          node build.mjs check
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "BOTANICA $VERSION" --notes-file notes.md files/BOTANICA-* files/latest.yml files/mac.json files/portable.json
+          gh release edit "v$VERSION" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
