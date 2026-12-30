@@ -50,6 +50,14 @@ switch(cmd){
    }
    assert(read('game/electron/main.cjs').includes('https://botanica.mathmckay.kr/'));
    assert(read('game/electron/updater.cjs').includes('botanica-download/releases/latest/download'));
+   // Carry the startup fix into the existing public 2.11 shell. A hidden migration
+   // window can be the last window to close before normal startup finishes.
+   const main='game/electron/main.cjs';
+   const shell=read(main).replace('let win = null;', 'let win = null;\nlet gameWindowCreated = false;')
+     .replace("  win.once('ready-to-show'", "  gameWindowCreated = true;\n  win.once('ready-to-show'")
+     .replace('if (!isMac) app.quit();', 'if (!isMac && gameWindowCreated) app.quit();');
+   assert(shell.includes('let gameWindowCreated = false;') && shell.includes('gameWindowCreated = true;') && shell.includes('!isMac && gameWindowCreated'));
+   fs.writeFileSync(main,shell);
    const pkg=json('config/package.json'), lock=json('config/package-lock.json');
    pkg.version=lock.version=lock.packages[''].version=version;
    write('game/package.json',pkg);
