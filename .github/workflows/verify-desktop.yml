@@ -1,6 +1,14 @@
 name: Check released desktop apps
 on:
   workflow_dispatch:
+    inputs:
+      mac_runner:
+        type: choice
+        description: Mac architecture to test
+        default: macos-15
+        options:
+          - macos-15
+          - macos-15-intel
   push:
     branches: [main]
     paths: [.github/workflows/verify-desktop.yml]
@@ -13,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
             edition: Mac.dmg
           - os: windows-latest
             edition: Windows-Setup.exe
@@ -67,8 +75,15 @@ jobs:
         run: |
           $destination = Join-Path $env:RUNNER_TEMP 'test-botanica'
           $installer = Start-Process -FilePath .\BOTANICA-Windows-Setup.exe -ArgumentList "/S /D=$destination" -PassThru
-          if (!$installer.WaitForExit(100000) -or $installer.ExitCode -ne 0) { throw "Setup failed" }
-          (Get-Item "$destination\BOTANICA.exe").VersionInfo.ProductVersion
+          if (!$installer.WaitForExit(100000)) { throw "Setup timed out" }
+          $installer.Refresh()
+          $code = $installer.ExitCode
+          $product = Join-Path $destination 'BOTANICA.exe'
+          if ($code -ne 0) { throw "Setup exited with code $code on $env:ImageOS" }
+          $found = (Get-Item -LiteralPath $product).VersionInfo.ProductVersion
+          $expected = (Get-Content release.json | ConvertFrom-Json).version
+          if ($found -ne $expected) { throw "Installed $found but expected $expected" }
+          Write-Output "Verified installed game version $found"
       - name: Check startup from the offline game
         shell: bash
         env:
