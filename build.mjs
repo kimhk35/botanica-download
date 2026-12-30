@@ -28,15 +28,15 @@ async function web() {
  const out=await build({stdin:{contents:code,sourcefile:'botanica.js',resolveDir:path.resolve('site')},
     bundle:true,platform:'browser',format:'esm',target:'chrome128',charset:'utf8',minify:true,write:false,
     plugins:[{name:'local-assets',setup(plugin){
-       plugin.onLoad({filter:/\.js$/}, args=>({contents:read(args.path).replace("new URL('./valley.webp',import.meta.url)",()=>JSON.stringify('data:image/webp;base64,'+fs.readFileSync('site/canopy/valley.webp').toString('base64'))).replaceAll('import.meta.url',"new URL('./canopy/"+path.basename(args.path)+"', document.baseURI).href"),loader:'js'}));
+       plugin.onLoad({filter:/\.js$/}, args=>({contents:read(args.path).replace("new URL('./meadow14.webp',import.meta.url)",()=>JSON.stringify('data:image/webp;base64,'+fs.readFileSync('site/canopy/meadow14.webp').toString('base64'))).replaceAll('import.meta.url',"new URL('./canopy/"+path.basename(args.path)+"', document.baseURI).href"),loader:'js'}));
     }}]});
  const result=out.outputFiles[0].text;
  assert(!result.includes("from './canopy/"));
  assert(!result.toLowerCase().includes('</script'));
  const html=source.replace(tag,()=>'<script type="module">'+result+'</script>');
  fs.writeFileSync(dir+'/index.html',html);
- for (const name of ['greenhouse','field','village','trail','water']) assert(fs.existsSync(dir+'/canopy/'+name+'.css'));
- for (const item of ['pasture','valley','conservatory']) assert(fs.statSync(dir+'/canopy/'+item+'.webp').size>15000);
+ for (const name of ['greenhouse','field','village','trail','water','characters','terrace','toolshed','museum','tabletop','press','gallery','glass']) assert(fs.existsSync(dir+'/canopy/'+name+'.css'));
+ for (const item of ['orchard14','meadow14','house14','glasshouse','items','districts','biomes','island']) assert(fs.statSync(dir+'/canopy/'+item+'.webp').size>15000);
  console.log('Bundled BOTANICA',version,html.length);
 }
 switch(cmd){
