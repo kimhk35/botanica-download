@@ -20,8 +20,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows runner checks on edits. Dispatch to include the chosen Mac architecture.
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"}]' || (inputs.mac_runner == 'macos-15-intel' && '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"},{"os":"macos-15-intel","edition":"Mac.dmg"}]' || '[{"os":"windows-latest","edition":"Windows-Setup.exe"},{"os":"windows-latest","edition":"Windows-Setup.exe","mode":"recovery"},{"os":"windows-latest","edition":"Windows-Portable.exe"},{"os":"windows-latest","edition":"Windows-Portable.exe","mode":"recovery"},{"os":"macos-15","edition":"Mac.dmg"}]')) }}
+        include:
+          - os: windows-latest
+            edition: Windows-Setup.exe
+          - os: windows-latest
+            edition: Windows-Setup.exe
+            mode: recovery
+          - os: windows-latest
+            edition: Windows-Portable.exe
+          - os: windows-latest
+            edition: Windows-Portable.exe
+            mode: recovery
+          - os: ${{ inputs.mac_runner || 'macos-15-intel' }}
+            edition: Mac.dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -56,8 +67,11 @@ jobs:
           hdiutil attach BOTANICA-Mac.dmg -nobrowse -readonly -mountpoint "$PWD/volume"
           ditto volume/BOTANICA.app BOTANICA.app
           hdiutil detach "$PWD/volume"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" BOTANICA.app/Contents/Info.plist
+          found="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' BOTANICA.app/Contents/Info.plist)"
+          test "$found" = "$(node -p "require('./release.json').version")"
           lipo -archs BOTANICA.app/Contents/MacOS/BOTANICA
+          lipo BOTANICA.app/Contents/MacOS/BOTANICA -verify_arch arm64 x86_64
+          echo "Verified universal Mac game version $found"
       - name: Install Windows setup in the temporary runner
         if: matrix.edition == 'Windows-Setup.exe'
         shell: pwsh
