@@ -8,10 +8,11 @@ permissions:
   contents: read
 concurrency:
   group: botanica-desktop-release
-  cancel-in-progress: false
+  # Supersede only the earlier run for the same release while switching runner images.
+  cancel-in-progress: ${{ github.event.before == 'fe52f35667ea37aa15e26e102f00428db683c1da' }}
 jobs:
   prepare:
-    runs-on: macos-latest
+    runs-on: macos-15
     outputs:
       version: ${{ steps.version.outputs.version }}
       site: ${{ steps.version.outputs.site }}
@@ -53,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
