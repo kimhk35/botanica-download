@@ -28,7 +28,7 @@ async function web() {
  const out=await build({stdin:{contents:code,sourcefile:'botanica.js',resolveDir:path.resolve('site')},
     bundle:true,platform:'browser',format:'esm',target:'chrome128',charset:'utf8',minify:true,write:false,
     plugins:[{name:'local-assets',setup(plugin){
-       plugin.onLoad({filter:/\.js$/}, args=>({contents:read(args.path).replace("new URL('./meadow14.webp',import.meta.url)",()=>JSON.stringify('data:image/webp;base64,'+fs.readFileSync('site/canopy/meadow14.webp').toString('base64'))).replaceAll('import.meta.url',"new URL('./canopy/"+path.basename(args.path)+"', document.baseURI).href"),loader:'js'}));
+       plugin.onLoad({filter:/\.js$/}, args=>({contents:read(args.path).replace("new URL('./vista.webp',import.meta.url)",()=>JSON.stringify('data:image/webp;base64,'+fs.readFileSync('site/canopy/vista.webp').toString('base64'))).replaceAll('import.meta.url',"new URL('./canopy/"+path.basename(args.path)+"', document.baseURI).href"),loader:'js'}));
     }}]});
  const result=out.outputFiles[0].text;
  assert(!result.includes("from './canopy/"));
