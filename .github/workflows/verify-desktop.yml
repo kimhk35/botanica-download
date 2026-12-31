@@ -116,10 +116,11 @@ jobs:
           const css=[...html.matchAll(/href="\.\/(canopy\/[\w.-]+\.css)(?:\?[^"]*)?"/g)];
           assert(css.length);
           for(const [,name] of css)assert(gameFile(name).length>0);
-          const modules=['blossoms','leaves','growth','orchard','fruiting','habit','sowing','pot','shop'];
+          const modules=['blossoms','leaves','growth','orchard','fruiting','habit','sowing','pot','shop','animal','harvest','exchange','rooms'];
           for(const item of modules)assert(gameFile('canopy/'+item+'.js').length>0,item);
-          for(const key of ['data-bot-focus','data-ob-closeup','gs-canopy','data-sw-percent','data-seed-sort','data-seed-find','sd-pocket','pt-head'])assert(html.includes(key),key);
-          console.log('Verified offline artwork and planting controls');
+          for(const key of ['data-bot-focus','data-ob-closeup','gs-canopy','data-sw-percent','data-seed-sort','data-seed-find','sd-pocket','pt-head','rm-chapter','rm-eyebrow','animal18','trade18','field18'])assert(html.includes(key),key);
+          assert(gameFile('canopy/rooms.webp').length>50000);
+          console.log('Verified offline artwork and illustrated dialogs');
           console.log('Verified bundled BOTANICA',expected,'and',css.length,'stylesheets');
           JS
       - name: Check startup from the offline game
