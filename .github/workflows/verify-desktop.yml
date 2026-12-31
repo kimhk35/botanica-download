@@ -116,12 +116,12 @@ jobs:
           const css=[...html.matchAll(/href="\.\/(canopy\/[\w.-]+\.css)(?:\?[^"]*)?"/g)];
           assert(css.length);
           for(const [,name] of css)assert(gameFile(name).length>0);
-          const modules=['blossoms','leaves','growth','orchard','fruiting','habit','sowing','pot','shop','animal','harvest','exchange','rooms','pond','veranda','land','haven','farm'];
+          const modules=['blossoms','leaves','growth','orchard','fruiting','habit','sowing','pot','shop','animal','harvest','exchange','rooms','pond','veranda','land','haven','farm','pollen','glass','museum','herbarium'];
           for(const item of modules)assert(gameFile('canopy/'+item+'.js').length>0,item);
-          for(const key of ['data-bot-focus','data-ob-closeup','gs-canopy','data-sw-percent','data-seed-sort','data-seed-find','sd-pocket','pt-head','rm-chapter','rm-eyebrow','animal18','trade18','field18','pond19-pool','data-sky19','hh-focus','l19direct','vr-scope'])assert(html.includes(key),key);
+          for(const key of ['data-bot-focus','data-ob-closeup','gs-canopy','data-sw-percent','data-seed-sort','data-seed-find','sd-pocket','pt-head','rm-chapter','rm-eyebrow','animal18','trade18','field18','pond19-pool','data-sky19','hh-focus','l19direct','vr-scope','gw-prism','pl-study','hb-case','data-mu-moon'])assert(html.includes(key),key);
           assert(gameFile('canopy/rooms.webp').length>50000);
-          for(const name of ['vista','pond'])assert(gameFile('canopy/'+name+'.webp').length>50000);
-          console.log('Verified garden scenes and the memory game');
+          for(const name of ['vista','pond','pavilion','solarium'])assert(gameFile('canopy/'+name+'.webp').length>50000);
+          console.log('Verified museum scenes and breeding and catalog');
           console.log('Verified bundled BOTANICA',expected,'and',css.length,'stylesheets');
           JS
       - name: Check startup from the offline game
